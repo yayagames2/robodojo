@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.yayagames.robodojo",
+    "sha256_cert_fingerprints": ["CF:9E:CA:F8:8B:F6:50:E7:BE:25:FF:1C:3B:EE:3E:D1:91:CD:D6:9C:A3:BA:A7:57:BC:07:14:3F:EB:61:0F:F6"]
+  }
+}]
