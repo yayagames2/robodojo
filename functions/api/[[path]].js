@@ -3,7 +3,7 @@
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json','cache-control':'no-store'}});
 const OKID=/^[A-Z0-9]{6}$/;
 let ready=false;
-async function init(db){if(ready)return;await db.prepare('CREATE TABLE IF NOT EXISTS bots (uid TEXT PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL)').run();await db.prepare('CREATE TABLE IF NOT EXISTS sig (k TEXT PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL)').run();ready=true}
+async function init(db){if(ready)return;await db.prepare('CREATE TABLE IF NOT EXISTS bots (uid TEXT PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL)').run();await db.prepare('CREATE TABLE IF NOT EXISTS sig (k TEXT PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL)').run();await db.prepare('CREATE TABLE IF NOT EXISTS pres (uid TEXT PRIMARY KEY, ts INTEGER NOT NULL)').run();await db.prepare('CREATE TABLE IF NOT EXISTS inv (k TEXT PRIMARY KEY, dst TEXT NOT NULL, data TEXT NOT NULL, ts INTEGER NOT NULL)').run();ready=true}
 export async function onRequest({request,env,params}){
   const db=env.ROBO_DB;if(!db)return J({error:'no database'},500);
   await init(db);
@@ -16,6 +16,25 @@ export async function onRequest({request,env,params}){
       await db.prepare('INSERT INTO sig (k,data,ts) VALUES (?,?,?) ON CONFLICT(k) DO UPDATE SET data=excluded.data, ts=excluded.ts').bind(k,t,Date.now()).run();
       if(Math.random()<.1)await db.prepare('DELETE FROM sig WHERE ts<?').bind(Date.now()-30*60e3).run();
       return J({ok:true})}
+  }
+  // presence + invites: POST /api/ping/<ME> {ids:[friend codes]} -> {on:{code:ts}, inv:[...]}
+  if(p[0]==='ping'&&OKID.test(p[1]||'')&&m==='POST'){
+    const me=p[1],now=Date.now();let d={};try{d=JSON.parse(await request.text())||{}}catch(e){}
+    await db.prepare('INSERT INTO pres (uid,ts) VALUES (?,?) ON CONFLICT(uid) DO UPDATE SET ts=excluded.ts').bind(me,now).run();
+    const ids=(Array.isArray(d.ids)?d.ids:[]).filter(x=>OKID.test(x)).slice(0,50),on={};
+    if(ids.length){const r=await db.prepare('SELECT uid,ts FROM pres WHERE uid IN ('+ids.map(()=>'?').join(',')+')').bind(...ids).all();for(const x of (r.results||[]))on[x.uid]=now-x.ts}
+    const iv=await db.prepare('SELECT k,data FROM inv WHERE dst=? AND ts>?').bind(me,now-3*60e3).all(),inv=[];
+    for(const x of (iv.results||[])){try{inv.push(JSON.parse(x.data))}catch(e){}}
+    if(inv.length)await db.prepare('DELETE FROM inv WHERE dst=?').bind(me).run();
+    if(Math.random()<.05)await db.prepare('DELETE FROM inv WHERE ts<?').bind(now-10*60e3).run();
+    return J({on,inv});
+  }
+  if(p[0]==='inv'&&OKID.test(p[1]||'')&&m==='PUT'){
+    let d;try{d=JSON.parse(await request.text())}catch(e){return J({error:'bad json'},400)}
+    if(!d||!OKID.test(d.from||'')||!/^[A-Z0-9]{5}$/.test(d.room||''))return J({error:'bad'},400);
+    const v={from:d.from,name:String(d.name||'').slice(0,18),room:d.room,ts:Date.now()};
+    await db.prepare('INSERT INTO inv (k,dst,data,ts) VALUES (?,?,?,?) ON CONFLICT(k) DO UPDATE SET data=excluded.data, ts=excluded.ts').bind(p[1]+':'+d.from,p[1],JSON.stringify(v),Date.now()).run();
+    return J({ok:true});
   }
   if(p[0]==='pool'&&m==='GET'){
     const r=await db.prepare('SELECT uid,data FROM bots WHERE ts>? ORDER BY ts DESC LIMIT 150').bind(Date.now()-30*864e5).all();
