@@ -1971,7 +1971,8 @@ $('#goLead').onclick=()=>{ac();openLead()};$('#ldBack').onclick=()=>{updMenu();s
 /* ===================== LIVE BATTLE (WebRTC peer-to-peer, host-authoritative) ===================== */
 const LV={pc:null,dr:null,du:null,role:null,room:null,np:[],ev:[],snapT:0,last:null,inT:0,peer:null,alive:false};
 const RIN={l:false,r:false,u:false,d:false},RTAP={l:0,r:0};
-const ICE={iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]};
+const ICE0={iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]};let ICE=ICE0,ICE_T=0;
+async function getIce(){if(DB!==APIDB)return ICE;if(ICE!==ICE0&&Date.now()-ICE_T<5*3600e3)return ICE;try{const ac2=new AbortController(),tm=setTimeout(()=>ac2.abort(),2500);const r=await fetch(API+'ice',{signal:ac2.signal});clearTimeout(tm);if(r.ok){const d=await r.json();if(Array.isArray(d.iceServers)&&d.iceServers.length){ICE={iceServers:d.iceServers};ICE_T=Date.now()}}}catch(e){}return ICE}
 const RRND=(k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*100)/100:v;
 function liveSend(o,rel){const ch=rel?LV.dr:(LV.du&&LV.du.readyState==='open'?LV.du:LV.dr);if(ch&&ch.readyState==='open'){if(!rel&&ch.bufferedAmount>24000)return;try{const t=JSON.stringify(o,RRND);if(t.length>60000)return;ch.send(t)}catch(e){}}}
 const FREF=f=>!f||!B?null:f===B.P?'P':f===B.O?'O':null,FOBJ=k=>k==='P'?B.P:k==='O'?B.O:null;
@@ -2022,7 +2023,7 @@ function liveDrop(){const wasB=B&&B.live;liveClose();if(wasB){if(false){}else{B.
 function liveMsg(t){for(const q of ['#lvMsg','#pfMsg']){const el=$(q);if(el)el.textContent=t}}
 const RCH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 async function liveHost(){if(!DB){liveMsg('צריך חיבור לאינטרנט');return}liveClose();LV.role='host';const room=Array.from({length:5},()=>RCH[Math.floor(Math.random()*RCH.length)]).join('');LV.room=room;
- const pc=new RTCPeerConnection(ICE);LV.pc=pc;LV.dr=pc.createDataChannel('r',{ordered:true});LV.du=pc.createDataChannel('u',{ordered:false,maxRetransmits:0});setupDC(LV.dr);setupDC(LV.du);
+ await getIce();const pc=new RTCPeerConnection(ICE);LV.pc=pc;LV.dr=pc.createDataChannel('r',{ordered:true});LV.du=pc.createDataChannel('u',{ordered:false,maxRetransmits:0});setupDC(LV.dr);setupDC(LV.du);
  LV.dr.onopen=()=>{liveSend({t:'lob'},1);liveLobby()};
  await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);
  await fetch(API+'sig/'+room+'/offer',{method:'PUT',body:JSON.stringify({sdp:pc.localDescription,h:liveInfo()})});
@@ -2030,7 +2031,7 @@ async function liveHost(){if(!DB){liveMsg('צריך חיבור לאינטרנט'
  let n=0;LV.poll=setInterval(async()=>{if(++n>120||LV.role!=='host'){clearInterval(LV.poll);if(n>120)liveMsg('אף אחד לא הצטרף – אפשר ליצור חדר חדש');return}try{const r=await fetch(API+'sig/'+room+'/answer',{cache:'no-store'}),d=await r.json();if(d&&d.sdp){clearInterval(LV.poll);LV.peer=d.g;liveMsg('החבר נמצא! מתחברים...');await pc.setRemoteDescription(d.sdp);setTimeout(()=>{if(LV.role==='host'&&(!LV.dr||LV.dr.readyState!=='open'))liveMsg('לא הצלחנו להתחבר ישירות (רשת חסומה). נסו שניהם ב-WiFi')},12000)}}catch(e){}},1500)}
 async function liveJoin(code){if(!DB){liveMsg('צריך חיבור לאינטרנט');return}code=String(code||'').trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){liveMsg('קוד חדר הוא 5 תווים');return}liveClose();LV.role='guest';LV.room=code;liveMsg('מחפש את החדר...');
  let d;try{d=await (await fetch(API+'sig/'+code+'/offer',{cache:'no-store'})).json()}catch(e){}if(!d||!d.sdp){liveMsg('החדר לא נמצא – בדוק את הקוד');LV.role=null;return}
- LV.peer=d.h;LV.hInfo=d.h;const pc=new RTCPeerConnection(ICE);LV.pc=pc;pc.ondatachannel=e=>{const ch=e.channel;setupDC(ch);if(ch.label==='r')LV.dr=ch;else LV.du=ch};
+ LV.peer=d.h;LV.hInfo=d.h;await getIce();const pc=new RTCPeerConnection(ICE);LV.pc=pc;pc.ondatachannel=e=>{const ch=e.channel;setupDC(ch);if(ch.label==='r')LV.dr=ch;else LV.du=ch};
  await pc.setRemoteDescription(d.sdp);await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);
  await fetch(API+'sig/'+code+'/answer',{method:'PUT',body:JSON.stringify({sdp:pc.localDescription,g:liveInfo()})});liveMsg('מתחברים לחבר...');
  setTimeout(()=>{if(LV.role==='guest'&&!LV.alive)liveMsg('לא הצלחנו להתחבר ישירות (רשת חסומה). נסו שניהם ב-WiFi')},14000)}

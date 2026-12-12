@@ -5,6 +5,11 @@ const OKID=/^[A-Z0-9]{6}$/;
 let ready=false;
 async function init(db){if(ready)return;await db.prepare('CREATE TABLE IF NOT EXISTS bots (uid TEXT PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL)').run();await db.prepare('CREATE TABLE IF NOT EXISTS sig (k TEXT PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL)').run();await db.prepare('CREATE TABLE IF NOT EXISTS pres (uid TEXT PRIMARY KEY, ts INTEGER NOT NULL)').run();await db.prepare('CREATE TABLE IF NOT EXISTS inv (k TEXT PRIMARY KEY, dst TEXT NOT NULL, data TEXT NOT NULL, ts INTEGER NOT NULL)').run();ready=true}
 export async function onRequest({request,env,params}){
+  // TURN relay credentials (Cloudflare Realtime): GET /api/ice
+  {const pp=(params.path||[]);const p0=Array.isArray(pp)?pp[0]:pp;if(p0==='ice'&&request.method==='GET'){
+    const id=env.TURN_KEY_ID,tok=env.TURN_KEY_API_TOKEN;if(!id||!tok)return J({iceServers:null,reason:'no turn key'});
+    try{const r=await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`,{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({ttl:21600})});
+      if(!r.ok)return J({iceServers:null,reason:'turn '+r.status});const d=await r.json();return J({iceServers:d.iceServers||null,ttl:21600})}catch(e){return J({iceServers:null,reason:'turn error'})}}}
   const db=env.ROBO_DB;if(!db)return J({error:'no database'},500);
   await init(db);
   const p=params.path||[],m=request.method;
