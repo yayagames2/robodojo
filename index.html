@@ -137,6 +137,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 .tp.out{opacity:.35;filter:grayscale(1)}.tp.win{color:#7ff77f}.tm i{font-style:normal;font-weight:900;color:#ff6a3a}
 .tourF{padding:8px 14px 14px}
 .frB{flex:1;min-height:0;overflow:auto;padding:8px 12px 20px}
+.adsec.lv{border-color:#ffd23a;background:linear-gradient(rgba(255,210,58,.12),rgba(255,255,255,.04))}
 .frcode{font-size:40px;font-weight:900;letter-spacing:6px;text-align:center;color:#3ad8ff;direction:ltr;text-shadow:0 0 12px rgba(58,216,255,.6)}
 .frin{display:flex;gap:8px}.frin input{flex:1;min-width:0;font-size:24px;font-weight:900;text-align:center;letter-spacing:4px;direction:ltr;border-radius:12px;border:2px solid #3ad8ff;background:#0a1016;color:#fff;padding:6px}
 .frr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1);font-weight:900;font-size:14px}.frr b{color:#7ff77f}.frr em{font-style:normal;color:#ff7a7a}
@@ -389,6 +390,7 @@ claude-share{--claude-color:#fff;--claude-background:rgba(21,16,21,.8);--claude-
   <div class="ghd"><h2>אתגר חבר</h2><button class="back" id="frBack">חזרה</button></div>
   <div class="frB">
     <div class="adsec"><h5>הקוד שלי</h5><div class="frcode" id="frMy">—</div><p>שלח לחבר את המשחק ואת הקוד. הוא יילחם ברובוט שלך – ותראו מי ניצח.</p><button class="btn w" id="frShare">שתף את הקוד</button></div>
+    <div class="adsec lv"><h5>⚡ קרב חי עם חבר</h5><p>שניכם נלחמים בזמן אמת, כל אחד מהטלפון שלו.</p><div class="frin"><button class="btn fightb" id="lvHost">צור חדר</button></div><div id="lvRoomW" style="display:none;text-align:center;margin-top:8px"><small>קוד החדר:</small><div class="frcode" id="lvRoom"></div><button class="btn w" id="lvShare">שתף קוד חדר</button></div><div class="frin" style="margin-top:10px"><input id="lvIn" maxlength="5" placeholder="קוד חדר" autocomplete="off" autocapitalize="characters"><button class="btn" id="lvJoin">הצטרף</button></div><p id="lvMsg" style="color:#ffd23a;font-weight:900"></p></div>
     <div class="adsec"><h5>לאתגר חבר</h5><div class="frin"><input id="frIn" maxlength="6" placeholder="קוד של חבר" autocomplete="off" autocapitalize="characters"><button class="btn" id="frGo">לקרב!</button></div><p id="frMsg"></p></div>
     <div class="adsec"><h5>אני מול חברים</h5><div id="frList"><p>עוד לא אתגרת אף חבר</p></div></div>
   </div>
@@ -727,7 +729,7 @@ function skinOwned(id,k){return S.own.includes('skin:'+id+':'+k)}
 function trialId(){const d=today();if(!S.trial||S.trial.d!==d){const pool=CARDCH().filter(c=>!S.own.includes('char:'+c.id));let h=7;for(const ch of d)h=(h*31+ch.charCodeAt(0))%2147483000;S.trial={d,id:pool.length?pool[h%pool.length].id:null,used:false}}return S.trial.used?null:S.trial.id}
 function nextStar(){for(let i=S.road.cl;i<ROAD.length;i++){const n=ROAD[i];if(n.startsWith('char:')&&!S.own.includes(n))return{id:n.slice(5),i,need:Math.max(0,cum(i)-S.road.st)}}const l=CARDCH().filter(c=>!S.own.includes('char:'+c.id));return l.length?{id:l[0].id,i:-1,need:-1}:null}
 function howGet(c){if(c.card){const i=ROAD.indexOf('char:'+c.id);if(i>=0){const n=Math.max(0,cum(i)-S.road.st);return n?`דרך הפרסים · עוד ${n} חותמות`:'מחכה בדרך הפרסים!'}return 'רק מקלף מזל '+RARN[RMAP['char:'+c.id]]}if(c.kid)return '';const i=STORY.findIndex(s=>s.ch===c.id);return i>=0?`מסע הסמוראי · שלב ${i+1}`:''}
-const DEMO_ALL=false;const charOpen=id=>{const c=CHARS.find(x=>x.id===id);if(c&&c.card)return S.own.includes('char:'+id)||trialId()===id;return DEMO_ALL||(S.uchars||['kitsune','golem']).includes(id)};
+const DEMO_ALL=false;const charOpen=id=>{const c=CHARS.find(x=>x.id===id);if(c&&c.card)return S.own.includes('char:'+id)||trialId()===id;return DEMO_ALL||['ninja','oni','sumo','drill','sakura','kitsune','golem',...(S.uchars||[])].includes(id)};
 const pickChar=()=>{if(S.pick&&String(S.pick).startsWith('char:')){const c=charById(S.pick.slice(5));if(c&&charOpen(c.id))return c}return null};
 const myName=()=>{const c=pickChar();return c?c.n:S.name};
 const myCfg=()=>{const c=pickChar();if(c)return{mode:'char',id:c.id,pl:1,skin:(S.skin||{})[c.id]||null};return S.mode==='draw'&&S.strokes.length?{mode:'draw',strokes:S.strokes,shot:S.shot}:{mode:'build',build:S.build}};
@@ -1096,7 +1098,7 @@ $('#frList').addEventListener('click',e=>{const b=e.target.closest('[data-rev]')
 $('#frShare').onclick=async()=>{ac();const c=myCode();if(!c){toast('הקוד יופיע כשיש חיבור לאינטרנט');return}const t=`בוא נלחם ברובו דוג׳ו! 🤖⚔️ הקוד שלי: ${c}`;try{if(navigator.share){await navigator.share({text:t});return}}catch(e){}try{await navigator.clipboard.writeText(t);toast('הקוד הועתק!')}catch(e){toast('הקוד שלך: '+c)}};
 $('#frGo').onclick=async()=>{ac();const code=$('#frIn').value.trim().toUpperCase();if(code.length<4){$('#frMsg').textContent='הקלד קוד של 6 תווים';return}if(!DB){$('#frMsg').textContent='צריך חיבור לאינטרנט';return}if(code===myCode()){$('#frMsg').textContent='זה הקוד שלך 🙂';return}$('#frMsg').textContent='מחפש...';await Promise.race([loadPool(),sleep(3000)]);const L=POOL.filter(e=>!e.fam&&String(e.uid).replace(/[^a-z0-9]/gi,'').slice(-6).toUpperCase()===code).sort((a,b)=>b.ts-a.ts);if(!L.length){$('#frMsg').textContent='לא מצאתי חבר עם הקוד הזה – בקש ממנו לפתוח את המשחק פעם אחת';return}const e=L[0];$('#frMsg').textContent='';matchmake(null,{c:[e.flag,e.cn||'חבר'],tag:e.name,cfg:e.cfg,bn:'הרובוט של '+e.name,lvl:e.lvl,skill:clamp(.45+e.tro/1000,.45,.85),tro:e.tro,real:true,fr:e.uid,frName:e.name})};
 async function friendResult(won,opp){S.friends=S.friends||{};const f=S.friends[opp.fr]=S.friends[opp.fr]||{name:opp.frName,w:0,l:0};f.name=opp.frName;won?f.w++:f.l++;save();try{if(DB&&UID){const ref=DB.doc('bots/'+UID),sn=await ref.get(),d=sn.exists?sn.data():{},vs={...((d&&d.vs)||{})};vs[opp.fr]={w:f.w,l:f.l,name:String(opp.frName).slice(0,18)};await ref.set({bots:(d&&d.bots)||{},vs})}}catch(e){}return`${won?'ניצחת את ':'הפסדת ל'}${opp.frName}! מאזן: ${f.w}–${f.l}`}
-$('#goFr').onclick=()=>{ac();openFr()};$('#frBack').onclick=()=>{updMenu();show('menu')};
+$('#goFr').onclick=()=>{ac();openFr()};$('#lvHost').onclick=()=>{ac();liveHost()};$('#lvJoin').onclick=()=>{ac();liveJoin($('#lvIn').value)};$('#lvShare').onclick=async()=>{ac();const t=`בוא לקרב חי ברובו דוג׳ו! 🤖⚔️ קוד החדר: ${LV.room}`;try{if(navigator.share){await navigator.share({text:t});return}}catch(e){}try{await navigator.clipboard.writeText(t);toast('הקוד הועתק!')}catch(e){toast('קוד החדר: '+LV.room)}};$('#frBack').onclick=()=>{if(LV.role&&!LV.alive)liveClose();updMenu();show('menu')};
 let adVis=null,adT0=0;
 function openAlbD(id){const c=charById(id);if(!c)return;const op=c.card?S.own.includes('char:'+c.id):charOpen(c.id),r=c.card?RMAP['char:'+c.id]:(STORY.some(s=>s.ch===c.id)?2:1);
  $('#albD .adb').style.setProperty('--rc',RAR[r].c);$('#adJp').textContent=c.jp;$('#adName').textContent=op?c.n:'???';$('#adRar').textContent=RARN[r]+(c.card?' · לוחם קלפים':'');$('#adRar').style.color=RAR[r].c;
@@ -1435,8 +1437,8 @@ function mkF(cfg,side,lvl,skill,op={}){
 }
 const other=f=>f===B.P?B.O:B.P;
 function startBattle(opp,ar){
- const P=mkF(myCfg(),-1,S.lvl,.62),O=mkF(opp.cfg,1,opp.lvl,opp.skill,{sc:opp.sc});if(opp.sc>1){O.r*=opp.sc;O.h*=opp.sc;O.hpMax*=opp.hpMul||2;O.hp=O.hpMax;O.wt*=2;O.dk*=1.1;O.maxV*=.9}applyPerks(P);applyPerks(O);P.name=myName();O.name=opp.tag;if(S.tro<100)O.dk*=.85;
- B={P,O,A:ar,opp,time:45,round:1,wins:[0,0],parts:[],proj:[],wx:[],wacc:0,shake:0,hs:0,slow:1,slowT:0,flash:0,cam:{x:0,z:1,y:0,r:0},over:false,started:false,paused:false,t:0,intro:0,focus:null,cmb:{a:null,n:0,t:-9},fin:null,pKO:false,pFin:false,pFlaw:false};
+ const P=mkF(opp.pcfg||myCfg(),-1,opp.plvl||S.lvl,.62),O=mkF(opp.cfg,1,opp.lvl,opp.skill,{sc:opp.sc});if(opp.sc>1){O.r*=opp.sc;O.h*=opp.sc;O.hpMax*=opp.hpMul||2;O.hp=O.hpMax;O.wt*=2;O.dk*=1.1;O.maxV*=.9}if(!opp.live){applyPerks(P);applyPerks(O)}P.name=opp.pname||myName();O.name=opp.tag;if(S.tro<100&&!opp.live)O.dk*=.85;
+ B={live:opp.live||null,P,O,A:ar,opp,time:45,round:1,wins:[0,0],parts:[],proj:[],wx:[],wacc:0,shake:0,hs:0,slow:1,slowT:0,flash:0,cam:{x:0,z:1,y:0,r:0},over:false,started:false,paused:false,t:0,intro:0,focus:null,cmb:{a:null,n:0,t:-9},fin:null,pKO:false,pFin:false,pFlaw:false};
  if(ar.init&&!ar.ready){ar.init(ar);ar.ready=true}
  $('#n1').textContent=P.name;$('#n2').textContent=O.name;$('#fl2').textContent=opp.c[0];$('#l1').textContent='רמה '+P.lvl;$('#l2').textContent='רמה '+O.lvl;
  $('#atag').textContent=`${ar.jp} · ${ar.n} · ${ar.rule}`;$('#ann').innerHTML='';$('#itag').innerHTML='';$('#cmb').className='cmb';$('#tm').classList.remove('hot');$('#tm').textContent='45';updPips();
@@ -1460,7 +1462,7 @@ async function countdown(){
 function announce(big,sub,cls){$('#ann').innerHTML=`<div class="a ${cls||''}"><div class="big">${esc(big)}</div>${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>`}
 function updPips(){if(!B)return;$$('#pp1 i').forEach((e,i)=>e.classList.toggle('w',B.wins[0]>i));$$('#pp2 i').forEach((e,i)=>e.classList.toggle('w',B.wins[1]>i))}
 function fxi(n,x,y,sz,life,o={}){addP({t:'fx',n,x,y,vx:o.vx||0,vy:o.vy||0,life,s:sz,g:o.g||1.6,rot:o.rot!=null?o.rot:rnd(-.4,.4),fl:o.fl||1,bot:!!o.bot,add:o.add!==false,al:o.a||1})}
-function addP(p){p.m=p.life;if(B.parts.length<600)B.parts.push(p)}
+function addP(p){p.m=p.life;if(B.parts.length<600)B.parts.push(p);if(B.live==='host'&&LV.np.length<120)LV.np.push(p)}
 function sparks(x,y,n,col){for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),v=rnd(180,620);addP({t:'sp',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v+120,life:rnd(.18,.42),c:col||pick(['#fff3b0','#ffd84a','#ff9d1a'])})}}
 function smoke(x,y,n){for(let i=0;i<n;i++)addP({t:'sm',x:x+rnd(-20,20),y:y+rnd(-10,20),vx:rnd(-30,30),vy:rnd(30,80),life:rnd(.8,1.6),s:rnd(8,16)})}
 function debris(x,y,n,col,big){for(let i=0;i<n;i++)addP({t:'db',x,y,vx:rnd(-380,380),vy:rnd(250,800),life:rnd(1.4,2.2),s:big?rnd(8,18):rnd(4,10),c:pick([col,col,'#555','#9aa2ab']),r:0,vr:rnd(-12,12)})}
@@ -1733,7 +1735,8 @@ function hud(rd){const{P,O}=B;[[P,HU.f1,HU.t1,HU.s1],[O,HU.f2,HU.t2,HU.s2]].forE
  if(B.t-B.cmb.t>1.2&&HU.cmb.classList.contains('on'))HU.cmb.classList.remove('on');
  music.int=clamp(Math.max((15-B.time)/15,1-Math.min(P.hp/P.hpMax,O.hp/O.hpMax)*1.6,B.round===3?.5:0),0,1)}
 function battleStep(rd){
- fitB();if(B.paused){render();return}
+ if(B.live==='guest'){guestStep(rd);return}
+ fitB();if(B.paused&&!B.live){render();return}
  let dt=rd;if(B.hs>0){B.hs-=rd;dt=0}else if(B.slowT>0){B.slowT-=rd;dt=rd*B.slow}
  B.t+=rd;B.flash=Math.max(0,B.flash-rd*2.2);B.zk=Math.max(0,(B.zk||0)-rd*.8);
  if(B.intro!==null){const prev=B.intro;B.intro+=rd;introCam();
@@ -1744,16 +1747,19 @@ function battleStep(rd){
  if(B.started&&!B.over){B.time-=dt;if(B.time<=0){B.time=0;timeUp()}}
  if(B.fin&&!B.fin.done){B.fin.t-=rd;if(B.fin.t<=0){B.fin.done=true;const{w,l}=B.fin;l.dizzy=false;l.alive=false;smoke(l.x,l.y+40,10);sfx.thud();announce('KO!',w===B.P?'ניצחת בקרב!':B.O.name+' ניצח בקרב','stay');setTimeout(()=>{if(B)finish(w===B.P)},2200)}}
  if(S.auto)ai(B.P,B.O,dt);else B.P.dir=live(B.P)?(IN.r?1:0)-(IN.l?1:0):0;
- ai(B.O,B.P,dt);
+ if(B.live==='host')B.O.dir=live(B.O)?(RIN.r?1:0)-(RIN.l?1:0):0;else ai(B.O,B.P,dt);
  upd(B.P,B.O,dt);upd(B.O,B.P,dt);separate(B.P,B.O);updProj(dt);updParts(dt);updWeather(rd);
  if(B.intro===null){const mid=(B.P.x+B.O.x)/2,d=Math.abs(B.P.x-B.O.x);let tz=Math.min(BW/300,BH/330,BW*.95/(d+170)),tx=mid;if(B.fin&&!B.fin.done){tz=Math.min(BW/260,BH/300);tx=mid}if(B.focus){tz=Math.min(BW/260,BH/300);tx=B.focus.x}B.cam.z=lerp(B.cam.z,tz,Math.min(1,rd*4));B.cam.x=lerp(B.cam.x,tx,Math.min(1,rd*5))}
  B.shake=Math.max(0,B.shake-rd*45);render();hud(rd);
+ if(B&&B.live==='host')liveSnap(rd);
 }
 
 /* ---------- input ---------- */
 const IN={l:false,r:false,u:false};const lastTap={l:0,r:0};let lastA=-9;
-function dirPress(d){if(!B||B.paused)return;const P=B.P,now=performance.now(),k=d>0?'r':'l';if(d===P.facing&&now-lastTap[k]<300)doDash(P);lastTap[k]=now}
-function press(k){ac();if(!B||B.paused)return;const P=B.P;
+function dirPress(d){if(!B||B.paused)return;if(B.live==='guest'){liveSend({t:'d',d},1);return}dirPressF(B.P,d,lastTap)}
+function dirPressF(P,d,LT){const now=performance.now(),k=d>0?'r':'l';if(d===P.facing&&now-LT[k]<300)doDash(P);LT[k]=now}
+function press(k){ac();if(!B||B.paused)return;if(B.live==='guest'){liveSend({t:'p',k,l:IN.l,r:IN.r},1);return}pressF(B.P,k,IN)}
+function pressF(P,k,IN){
  if(k==='j'){doJump(P);if(!grounded(P)||P.vy>0)return;return}
  const rel=(IN.r?1:0)-(IN.l?1:0),rd=rel===0?0:(rel===P.facing?1:-1);
  if(k==='B'&&P.atk&&P.atk.k==='L'&&P.atk.p<.5&&B.t-lastA<.13){P.atk=null;P.rec=0;if(tryAct(P,'G',0))return;queue(P,'G',0);return}
@@ -1781,6 +1787,7 @@ let RES=null;
 function useTrial(){const pc=pickChar();if(pc&&pc.card&&!S.own.includes('char:'+pc.id)&&S.trial&&S.trial.id===pc.id){S.trial.used=true;S.pick=null;setTimeout(()=>toast(`אהבת את ${pc.n}? זכה בו מקלפים – כל ניצחון מקרב אותך!`),2600)}}
 function charReward(won,fin){const pc=pickChar();if(!pc||pc.kid)return;const owned_=!pc.card||S.own.includes('char:'+pc.id);if(!owned_)return;const n=won?(fin?14:10):4,lu=addCp(pc.id,n);S.mw=S.mw||{};const r0=mRank(pc.id);if(won)S.mw[pc.id]=(S.mw[pc.id]||0)+1;const r1=mRank(pc.id);let msg=`⚡ +${n} שבבי כוח ל${pc.n}`;if(lu)msg+=` · עלה לרמה ${lu}!`;if(r1>r0){S.pend=(S.pend||0)+r1;msg+=` · מומחיות ${MRN[r1]}! +${r1} קלפים`}setTimeout(()=>toast(msg),900)}
 function finish(won){
+ if(B&&B.live==='host'&&!B.done)liveSend({t:'end',won},1);
  if(!B||B.done)return;useTrial();charReward(won,!!(B.fin&&B.fin.done));B.done=true;const{opp,A:ar,pKO:ko,pFin:fin,pFlaw:flaw,wins}=B;B=null;music.stop();IN.l=IN.r=IN.u=false;recStop(false);
  RES={won,opp,ar,fin};if(opp.story!=null){finishStory(won,opp,ar,fin,wins);return}
  const dt=won?ri(8,11):-ri(3,5),before=S.tro;S.tro=Math.max(0,S.tro+dt);won?S.w++:S.l++;
@@ -1863,6 +1870,74 @@ async function openLead(){show('lead');const L=$('#ldList');if(!DB){$('#ldSub').
  $$('#ldList [data-rm]').forEach(b=>b.onclick=()=>{const e=all[+b.dataset.rm];if(e&&e.uid)removeEntry(e.uid,e.key)});
 }
 $('#goLead').onclick=()=>{ac();openLead()};$('#ldBack').onclick=()=>{updMenu();show('menu')};
+
+/* ===================== LIVE BATTLE (WebRTC peer-to-peer, host-authoritative) ===================== */
+const LV={pc:null,dr:null,du:null,role:null,room:null,np:[],ev:[],snapT:0,last:null,inT:0,peer:null,alive:false};
+const RIN={l:false,r:false,u:false},RTAP={l:0,r:0};
+const ICE={iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]};
+function liveSend(o,rel){const ch=rel?LV.dr:(LV.du&&LV.du.readyState==='open'?LV.du:LV.dr);if(ch&&ch.readyState==='open'){try{ch.send(JSON.stringify(o))}catch(e){}}}
+const FREF=f=>!f||!B?null:f===B.P?'P':f===B.O?'O':null,FOBJ=k=>k==='P'?B.P:k==='O'?B.O:null;
+function ser(v,d){if(v===null||v===undefined)return v;const t=typeof v;if(t==='number'||t==='boolean'||t==='string')return v;if(B&&(v===B.P||v===B.O))return{$f:FREF(v)};if(d>1)return undefined;if(Array.isArray(v))return v.map(x=>ser(x,(d||0)+1));if(t==='object'){if(v instanceof HTMLElement||v instanceof HTMLCanvasElement||v instanceof Image)return undefined;const o={};for(const k in v){const x=ser(v[k],(d||0)+1);if(x!==undefined)o[k]=x}return o}return undefined}
+function des(v){if(v&&typeof v==='object'){if(v.$f)return FOBJ(v.$f);if(Array.isArray(v))return v.map(des);const o={};for(const k in v)o[k]=des(v[k]);return o}return v}
+function snapF(f){const o={};for(const k in f){const v=f[k],t=typeof v;if(t==='number'||t==='boolean'||t==='string')o[k]=v}o.atk=f.atk?ser(f.atk,1):null;o.heldBy=FREF(f.heldBy);o.buf=null;return o}
+function liveSnap(rd){LV.snapT-=rd;if(LV.snapT>0)return;LV.snapT=1/30;
+ const bs={};for(const k of['time','round','over','started','intro','shake','flash','hs','slowT','slow','zk','t'])bs[k]=B[k];bs.wins=B.wins;bs.focus=FREF(B.focus);bs.fin=B.fin?{w:FREF(B.fin.w),l:FREF(B.fin.l),done:B.fin.done,t:B.fin.t}:null;
+ const pr=B.proj.map(p=>{const o={};for(const k in p){const v=p[k],t=typeof v;if(t==='number'||t==='boolean'||t==='string')o[k]=v}o.o=FREF(p.o);return o});
+ const np=LV.np.map(p=>ser(p,1));LV.np=[];
+ liveSend({t:'s',P:snapF(B.P),O:snapF(B.O),B:bs,pr,np})}
+function applySnap(m){if(!B)return;for(const s of['P','O']){const f=B[s],d=m[s];for(const k in d){if(k==='atk'||k==='heldBy'||k==='buf')continue;f[k]=d[k]}f.atk=d.atk;f.heldBy=FOBJ(d.heldBy)}
+ const b=m.B;for(const k in b){if(k==='focus'||k==='fin')continue;B[k]=b[k]}B.focus=FOBJ(b.focus);B.fin=b.fin?{w:FOBJ(b.fin.w),l:FOBJ(b.fin.l),done:b.fin.done,t:b.fin.t}:null;
+ B.proj=m.pr.map(p=>{p.o=FOBJ(p.o);if(p.drawn&&p.o)p.shot=p.o.vis.shot;return p});
+ for(const p of m.np){const q=des(p);q.m=q.m||q.life;if(B.parts.length<600)B.parts.push(q)}
+ LV.lastT=performance.now()}
+function guestStep(rd){fitB();B.t+=rd;
+ if(B.intro!==null)introCam();else{const mid=(B.P.x+B.O.x)/2,d=Math.abs(B.P.x-B.O.x);let tz=Math.min(BW/300,BH/330,BW*.95/(d+170)),tx=mid;if(B.fin&&!B.fin.done){tz=Math.min(BW/260,BH/300)}if(B.focus){tz=Math.min(BW/260,BH/300);tx=B.focus.x}B.cam.z=lerp(B.cam.z,tz,Math.min(1,rd*4));B.cam.x=lerp(B.cam.x,tx,Math.min(1,rd*5));B.cam.r=0;B.cam.y=0}
+ for(const f of[B.P,B.O]){if(!f.heldBy){f.x+=(f.vx||0)*rd*.5}}
+ updParts(rd);updWeather(rd);render();hud(rd);
+ LV.inT-=rd;if(LV.inT<=0){LV.inT=1/30;liveSend({t:'i',l:IN.l,r:IN.r,u:IN.u})}
+ if(LV.lastT&&performance.now()-LV.lastT>6000&&!B.done){liveDrop()}}
+/* mirror UI/sound calls from host to guest */
+const LIVE_FN=['announce','tag','countdown','say','sayLine','updPips'];
+function liveWrap(n,o){return function(...a){if(B&&B.live==='host')liveSend({t:'e',n,a:a.map(x=>ser(x,1))},1);if(B&&B.live==='guest'&&!LV.replay&&n!=='say'&&n!=='sayLine')return;return o.apply(this,a)}}
+announce=liveWrap('announce',announce);tag=liveWrap('tag',tag);countdown=liveWrap('countdown',countdown);say=liveWrap('say',say);sayLine=liveWrap('sayLine',sayLine);updPips=liveWrap('updPips',updPips);
+const LIVE_CALL={announce:(...a)=>announce(...a),tag:(...a)=>tag(...a),countdown:(...a)=>countdown(...a),say:(...a)=>say(...a),sayLine:(...a)=>sayLine(...a),updPips:(...a)=>updPips(...a)};
+for(const k in sfx){const o=sfx[k];if(typeof o!=='function')continue;sfx[k]=function(...a){if(B&&B.live==='host')liveSend({t:'f',k,a},1);if(B&&B.live==='guest'&&!LV.replay&&B.started)return;return o.apply(this,a)}}
+function onLiveMsg(ev){let m;try{m=JSON.parse(ev.data)}catch(e){return}
+ if(m.t==='s'&&B&&B.live==='guest')applySnap(m);
+ else if(m.t==='e'&&B&&B.live==='guest'){LV.replay=true;try{LIVE_CALL[m.n](...m.a.map(des))}catch(e){}LV.replay=false}
+ else if(m.t==='f'&&B&&B.live==='guest'){LV.replay=true;try{sfx[m.k](...m.a)}catch(e){}LV.replay=false}
+ else if(m.t==='i'){RIN.l=!!m.l;RIN.r=!!m.r;RIN.u=!!m.u}
+ else if(m.t==='p'&&B&&B.live==='host'){pressF(B.O,m.k,{l:!!m.l,r:!!m.r})}
+ else if(m.t==='d'&&B&&B.live==='host'){dirPressF(B.O,m.d,RTAP)}
+ else if(m.t==='end'&&B&&B.live==='guest'){const w=!m.won;B.live=null;finish(w);liveClose()}
+ else if(m.t==='start'&&LV.role==='guest'){liveStartGuest(m)}}
+function liveInfo(){const cfg=myCfg();const e=myEntry();return{name:String(myName()).slice(0,18),flag:S.flag||'🇮🇱',lvl:S.lvl,cfg:cfg.mode==='draw'?{mode:'draw',strokes:packStrokes(S.strokes,80,40),shot:S.shot&&S.shot.length?packStrokes(S.shot,20,24):null}:cfg}}
+function unpackCfg(c){if(c&&c.mode==='char'){return{mode:'char',id:c.id,skin:c.skin||null}}if(c&&c.mode==='draw'){const e=cleanEntry({name:'x',flag:'🇮🇱',lvl:1,mode:'draw',strokes:c.strokes,shot:c.shot});return e?e.cfg:{mode:'build',build:S.build}}return c}
+function setupDC(ch){ch.onmessage=onLiveMsg;ch.onclose=()=>{if(LV.alive)liveDrop()}}
+async function iceDone(pc){if(pc.iceGatheringState==='complete')return;await new Promise(r=>{const t=setTimeout(r,3500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
+function liveClose(){LV.alive=false;try{LV.dr&&LV.dr.close()}catch(e){}try{LV.du&&LV.du.close()}catch(e){}try{LV.pc&&LV.pc.close()}catch(e){}LV.pc=LV.dr=LV.du=null;LV.role=null;clearInterval(LV.poll)}
+function liveDrop(){const wasB=B&&B.live;liveClose();if(wasB){if(B.live==='host'){B.live=null;toast('החבר התנתק – ממשיכים מול המחשב')}else{B.live=null;B.done=true;toast('החיבור לחבר נותק');music.stop();updMenu();show('menu');B=null}}else liveMsg('החיבור נותק')}
+function liveMsg(t){const el=$('#lvMsg');if(el)el.textContent=t}
+const RCH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function liveHost(){if(!DB){liveMsg('צריך חיבור לאינטרנט');return}liveClose();LV.role='host';const room=Array.from({length:5},()=>RCH[Math.floor(Math.random()*RCH.length)]).join('');LV.room=room;
+ const pc=new RTCPeerConnection(ICE);LV.pc=pc;LV.dr=pc.createDataChannel('r',{ordered:true});LV.du=pc.createDataChannel('u',{ordered:false,maxRetransmits:0});setupDC(LV.dr);setupDC(LV.du);
+ LV.dr.onopen=()=>liveHostStart();
+ await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);
+ await fetch(API+'sig/'+room+'/offer',{method:'PUT',body:JSON.stringify({sdp:pc.localDescription,h:liveInfo()})});
+ $('#lvRoom').textContent=room;$('#lvRoomW').style.display='block';liveMsg('שלח לחבר את קוד החדר – מחכה שיצטרף...');
+ let n=0;LV.poll=setInterval(async()=>{if(++n>120||LV.role!=='host'){clearInterval(LV.poll);if(n>120)liveMsg('אף אחד לא הצטרף – אפשר ליצור חדר חדש');return}try{const r=await fetch(API+'sig/'+room+'/answer',{cache:'no-store'}),d=await r.json();if(d&&d.sdp){clearInterval(LV.poll);LV.peer=d.g;liveMsg('החבר נמצא! מתחברים...');await pc.setRemoteDescription(d.sdp);setTimeout(()=>{if(LV.role==='host'&&(!LV.dr||LV.dr.readyState!=='open'))liveMsg('לא הצלחנו להתחבר ישירות (רשת חסומה). נסו שניהם ב-WiFi')},12000)}}catch(e){}},1500)}
+async function liveJoin(code){if(!DB){liveMsg('צריך חיבור לאינטרנט');return}code=String(code||'').trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){liveMsg('קוד חדר הוא 5 תווים');return}liveClose();LV.role='guest';LV.room=code;liveMsg('מחפש את החדר...');
+ let d;try{d=await (await fetch(API+'sig/'+code+'/offer',{cache:'no-store'})).json()}catch(e){}if(!d||!d.sdp){liveMsg('החדר לא נמצא – בדוק את הקוד');LV.role=null;return}
+ LV.peer=d.h;const pc=new RTCPeerConnection(ICE);LV.pc=pc;pc.ondatachannel=e=>{const ch=e.channel;setupDC(ch);if(ch.label==='r')LV.dr=ch;else LV.du=ch};
+ await pc.setRemoteDescription(d.sdp);await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);
+ await fetch(API+'sig/'+code+'/answer',{method:'PUT',body:JSON.stringify({sdp:pc.localDescription,g:liveInfo()})});liveMsg('מתחברים לחבר...');
+ setTimeout(()=>{if(LV.role==='guest'&&!LV.alive)liveMsg('לא הצלחנו להתחבר ישירות (רשת חסומה). נסו שניהם ב-WiFi')},14000)}
+function liveHostStart(){if(LV.alive)return;LV.alive=true;const g=LV.peer||{name:'חבר',flag:'🏳️',lvl:1,cfg:{mode:'build',build:S.build}},ars=ARENAS.filter(arOwned),ar=pick(ars);
+ const me=liveInfo();liveSend({t:'start',ar:ar.id,h:me},1);
+ startBattle({c:[g.flag,'חבר אונליין'],tag:g.name,cfg:unpackCfg(g.cfg),bn:'קרב חי',lvl:g.lvl,skill:.6,tro:0,live:'host',real:true},ar)}
+function liveStartGuest(m){if(LV.alive)return;LV.alive=true;const h=m.h,me=liveInfo(),ar=ARENAS.find(a=>a.id===m.ar)||ARENAS[0];
+ startBattle({c:[me.flag,'אתה'],tag:me.name,cfg:unpackCfg(me.cfg),pcfg:unpackCfg(h.cfg),plvl:h.lvl,pname:h.name,bn:'קרב חי',lvl:me.lvl,skill:.6,tro:0,live:'guest',real:true},ar);toast('אתה הלוחם בצד ימין!')}
+
 /* ===== app build: own online server (Cloudflare Pages Function at /api) ===== */
 const API='api/';
 function appUid(){try{let u=localStorage.getItem('rdUid');if(!u||!/^[A-Z0-9]{6}$/.test(u)){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';u='';for(let i=0;i<6;i++)u+=A[Math.floor(Math.random()*A.length)];localStorage.setItem('rdUid',u)}return u}catch(e){return null}}
